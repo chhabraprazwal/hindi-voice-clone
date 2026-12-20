@@ -1,0 +1,58 @@
+[project]
+name = "hindi-voice-clone"
+version = "0.1.0"
+description = "Local Hindi & Sanskrit voice-cloning TTS training and YouTube Shorts narration pipeline for RTX 3050 (4GB VRAM)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "torch>=2.5.0",
+    "torchaudio>=2.5.0",
+    "transformers>=4.45.0,<5.0.0",
+    "safetensors>=0.4.5",
+    "huggingface-hub>=0.25.0",
+    "numpy>=1.26.0,<2.3.0",
+    "scipy>=1.13.0",
+    "numba>=0.60.0",
+    "silero-vad>=5.1",
+    "faster-whisper>=1.1.0",
+    "av>=12.0.0,<19.0.0",
+    "soundfile>=0.12.1",
+    "pydantic>=2.10.0",
+    "typer>=0.15.0",
+    "rich>=13.9.0",
+    "nvidia-ml-py>=12.560.0",
+    "imageio-ffmpeg>=0.5.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[project.scripts]
+hindi-voice-clone = "hindi_voice_clone.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hindi_voice_clone"]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu124", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]
+torchaudio = [
+    { index = "pytorch-cu124", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

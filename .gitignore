@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Environments & Editors
+.venv/
+venv/
+.env
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Logs & Temp files
+*.log
+*.tmp
+*.pt.tmp
+
+# Project data, labelled transcripts, model artifacts, and generated outputs
+data/
+artifacts/
+outputs/
+*.jsonl
+review_state*.json
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.pt
+*.pth
+*.safetensors
