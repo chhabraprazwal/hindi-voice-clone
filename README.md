@@ -51,7 +51,7 @@ sequenceDiagram
 | `mms-tts-hin` VITS (fixed, 304 clips, 100 ep) | 16 kHz | `4,078 MiB` | `1,888 MiB` | `0.9658` | `0.3442` | `0.3769` | CC-BY-NC 4.0 |
 | **`SPRINGLab/F5-Hindi-24KHz` (692 clips, 15 ep)** | **24 kHz** | **`2,019 MiB`** | **`995 MiB`** | **`0.9671`** | `0.3786`* | **`0.1699`** | **CC-BY-4.0** |
 
-- **Fixed Upstream `transformers` VITS Duration-Collapse Bug**: Replaced `VitsStochasticDurationPredictor`'s mismatched 5-flow training forward pass with `_stochastic_duration_nll()` matching its 4-flow inference inverse to `8.82e-6`, cutting CER from `0.855 → 0.344` and preventing 2.4× speech speedup.
+- **Fixed Upstream `transformers` VITS Duration-Flow Flip Bug**: Replaced `VitsStochasticDurationPredictor`'s `reverse=False` training forward pass with `_stochastic_duration_nll()`, running all `post_flows` and `flows` while only flipping channels for `i > 0` (removing the spurious flip after `VitsElementwiseAffine` at index 0 to match `jaywalnut310/vits`, while leaving stock `reverse=True` untouched for checkpoint compatibility).
 - **Solved 6 Hindi & Sanskrit Pronunciation Nuances**: Documented and fixed `facebook/mms-tts-hin`'s `id 0 == 'फ'` blank-token collision (`फ़ैसले`), nukta distortion (`क़दम`), long Sanskrit *sandhi* compounds (`कर्मण्येवाधिकारस्ते`), vowel coalescence in `१०८` (`एक सौ, आठ`), out-of-vocab symbols in `F5-Hindi-24KHz` (`ॐ`/`॥`/`—`), and short-utterance boundary trimming (`"ओम शांति, शांति, शांति।"`). See [ARCHITECTURE_REPORT.md](ARCHITECTURE_REPORT.md) for full details.
 
 ---

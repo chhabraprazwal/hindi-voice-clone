@@ -100,14 +100,15 @@ def _stochastic_duration_nll(
     global_conditioning: torch.Tensor | None,
     durations: torch.Tensor,
 ) -> torch.Tensor:
-    """Compute stochastic duration NLL matching `transformers` `reverse=True` inference exactly.
+    """Compute stochastic duration NLL matching original `jaywalnut310/vits` flow flips.
 
-    In `transformers.VitsStochasticDurationPredictor.forward(..., reverse=True)`,
-    `flows = list(reversed(self.flows)); flows = flows[:-2] + [flows[-1]]` skips
-    `self.flows[1]` (the first `VitsConvFlow`), whereas `transformers`'s `reverse=False`
-    runs all `self.flows` — making training and inference non-inverses and collapsing
-    predicted durations at inference. Using `[flows[0], *flows[2:]]` matches `reverse=True`
-    to ~1e-5.
+    In `transformers.VitsStochasticDurationPredictor.forward(..., reverse=False)`,
+    `torch.flip(latents, [1])` is applied after every module in `post_flows` and `flows`,
+    including index 0 (`VitsElementwiseAffine`), introducing a spurious extra channel flip
+    that is absent in `jaywalnut310/vits`. Meanwhile, `reverse=True` skipping `flows[1]`
+    (`ConvFlow0`) via `flows[:-2] + [flows[-1]]` is intentional and matches
+    `jaywalnut310/vits`, so we leave `reverse=True` untouched for vanilla `transformers`
+    checkpoint compatibility and only flip after `i > 0` in both `post_flows` and `flows`.
     """
     h = dp.conv_pre(inputs.detach())
     if global_conditioning is not None:
@@ -125,9 +126,10 @@ def _stochastic_duration_nll(
     )
     log_det_post_sum: torch.Tensor | float = 0.0
     latents_post = random_posterior
-    for flow in dp.post_flows:
+    for i, flow in enumerate(dp.post_flows):
         latents_post, log_det = flow(latents_post, padding_mask, global_conditioning=h + hidden_states)
-        latents_post = torch.flip(latents_post, [1])
+        if i > 0:
+            latents_post = torch.flip(latents_post, [1])
         log_det_post_sum = log_det_post_sum + log_det
 
     first_half, second_half = torch.split(latents_post, [1, 1], dim=1)
@@ -144,10 +146,10 @@ def _stochastic_duration_nll(
     log_det_sum = torch.sum(-first_half, [1, 2])
 
     latents = torch.cat([first_half, second_half], dim=1)
-    active_flows = [dp.flows[0], *dp.flows[2:]] if len(dp.flows) > 2 else list(dp.flows)
-    for flow in active_flows:
+    for i, flow in enumerate(dp.flows):
         latents, log_det = flow(latents, padding_mask, global_conditioning=h)
-        latents = torch.flip(latents, [1])
+        if i > 0:
+            latents = torch.flip(latents, [1])
         log_det_sum = log_det_sum + log_det
 
     nll = torch.sum(0.5 * (math.log(2.0 * math.pi) + (latents**2)) * padding_mask, [1, 2]) - log_det_sum
